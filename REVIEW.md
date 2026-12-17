@@ -8,6 +8,8 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 
 ## Stage 1: Data + setup
 
+S1-1 to S1-4 describe the MATH sample, which was used only for the 50-problem saturation check. S1-5 (storage) applies to the whole project.
+
 ### S1-1 Dataset source: `EleutherAI/hendrycks_math`, pinned to commit `21a5633`
 - **Choice:** EleutherAI's Hugging Face mirror of MATH (Hendrycks et al., 2021). MIT license (same as the original repo). It has `problem`, `level` (1–5), `type` (subject), and `solution`. The revision is pinned in `config.yaml`.
 - **Alternatives:** `nlile/hendrycks-MATH-benchmark` (no license tag), `qwedsacf/competition_math` (train only, single file). The original `hendrycks/competition_math` is disabled on HF (confirmed via the API; possibly a takedown notice, but the reason is unverified), which is why mirrors exist.
@@ -44,7 +46,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 
 \*Vendor-reported numbers on the full MATH test set (mostly 0-shot CoT), from memory, not verified. The pilot will measure the real numbers on our sample.
 - **Why these:** The cheap model needs to be wrong on ~30–60% of problems or there's nothing to route, which rules out every current small *reasoning* model (they score 90%+ on MATH). Llama 3.1 8B is a well-known weak-but-real math model. The two mid models fill in the ladder so the router has more than a binary choice. Each step up costs more per call and should be more accurate (no model is "dominated": cheaper *and* better than a pricier one). Sonnet 4.6 is a widely used frontier model that still supports `temperature`. Many newer frontier models on OpenRouter don't.
-- **Alternatives:** gpt-4o-mini as a mid model (dropped: costs more than qwen-72b per call but scores lower, so a router would never pick it). A newer frontier model (GPT-5.x, Claude Opus/Fable, Gemini 3.x Pro) would be more "current" but doesn't support temperature 0 and costs 1.3–3× more. A 3-model ladder (drop mistral-small) is simpler to explain.
+- **Alternatives (superseded by the AIME screen, S2-8):** gpt-4o-mini as a mid model (dropped: costs more than qwen-72b per call but scores lower, so a router would never pick it). A newer frontier model (GPT-5.x, Claude Opus/Fable, Gemini 3.x Pro) would be more "current" but doesn't support temperature 0 and costs 1.3–3× more. A 3-model ladder (drop mistral-small) is simpler to explain.
 - **If wrong:** If the cheap/mid models are too close to the frontier, routing is trivially easy and the savings look huge but mean little. If the frontier model isn't clearly the best, "match frontier accuracy" stops being a meaningful target. The pilot checks both.
 
 ### S1-7 Pin one provider per model, no fallbacks
@@ -90,7 +92,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 - **Dropped 20 problems that refer to a figure that isn't in the text:** mentions "figure/diagram/pictured/shown" and has no `[asy]` drawing code. Problems whose figure is included as `[asy]` code are kept (~43). The rule is mechanical: at least 3 of the 20 are false positives (1992-4's "shown below" is a LaTeX array in the text; 1990-14 and 1999-2 use "figure" to mean a shape), and several others show only an *example* and are solvable without it.
 - **Alternatives:** Hand-review each flagged problem; keep them all.
 - **If wrong:** Keeping figure-dependent problems would count "can't see the picture" as "can't do the math," which is noise in the labels. Dropping 20 (2%) costs little. Note that the 2020+ era loses 6 problems to this rule, more than its share.
-- **Restored (I decided, 2026-12-16):** 1990-14, 1992-4, 1999-2, the three false positives, via `figure_rule_keep_ids`. 17 figure drops remain; **991 problems** total (951 eval + 40 screen). I'm checking the other candidates by eye. Any I restore later are collected incrementally (the full run only pays for uncached pairs).
+- **Restored (I decided, 2026-12-16):** 1990-14, 1992-4, 1999-2, the three false positives, via `figure_rule_keep_ids`. 17 figure drops remain; **991 problems** total (951 eval + 40 screen). The other 17 stay dropped.
 - **The 20 problems originally dropped** (the 17 still dropped are in the `aime_figure_drops` table). The "assessment" column is only a starting point for checking by eye. To restore a problem, add its id to `figure_rule_keep_ids` in config.yaml and rerun `python -m src.data_aime`.
 
 | id | year | trigger | assessment |
@@ -193,7 +195,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 - **Evidence (AIME effort screen, 40 problems):**
   - `gpt-6-luna@none` got 12/40, **all pre-2020** (0/13 on 2020+). Its correct answers average 281 output tokens vs 457 for wrong ones. That's the same pattern that got Llama dropped (S2-11).
   - `haiku-5.5@low` twice wrote, in effect, "my derivation gives X, but the known answer is 167 / 52, I'll trust the known answer". It's explicitly recalling the AIME answer key. (Both were graded wrong because it bolded the answer instead of boxing it, so they don't inflate its score.)
-- **If wrong:** A rung whose correct answers are mostly recall would teach the router "old famous problem -> cheap model", which is contamination, not routing skill. Any `none` rung kept in the lineup must be reported by era. The 948-problem eval set has 188 problems from 2020+, enough for a separate check.
+- **If wrong:** A rung whose correct answers are mostly recall would teach the router "old famous problem -> cheap model", which is contamination, not routing skill. Any `none` rung kept in the lineup must be reported by era. The 951-problem eval set has 188 problems from 2020+, enough for a separate check.
 
 ### S2-13 Final lineup, fixed before the full run (I decided, 2026-12-16)
 - **Ladder:** haiku-5.5@none → gpt-6-luna (default) → deepseek-flash@low. **Reference:** gpt-6.2-sol (not a rung).
@@ -349,7 +351,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 
 ### S5-3 README structure
 - Results opens with the cost–accuracy chart, then the budget table, then the 1-point operating point (labeled as one point on the curves), then the contamination check, the separate Sol finding, calibration/failures, and MATH saturation.
-- The README says the cascade was added after the Stage 3 results (Method, and again in Limitations).
+- The README says the cascade was added after seeing the text router's results (Method, and again in Limitations).
 - The Summary and the 7 interpretation paragraphs follow two rules: every number matches `results/` (or the REVIEW entry it cites), and an interval that includes zero is reported as "no better than" / "no worse than". See S5-5.
 - The two README tables (`results/versus_random_at_budgets_wide.md` and `results/headline_readme.md`) sit between `<!-- BEGIN results/<name>.md -->` / `<!-- END ... -->` markers. `src.evaluate` rewrites them on every run (`update_readme_tables`) and stops with an error if a marker is missing, so they can't go stale. Text outside the markers, including numbers quoted in prose, is not updated.
 
@@ -358,7 +360,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 - **Secrets check (2026-12-17):** Every file in `data/` and the release copy were scanned byte by byte for the `.env` key value, `sk-…` key shapes, `Authorization`/`Bearer`, `api_key`/`x-api-key` and OpenRouter's optional headers: 0 hits. The `responses` table stores only fields parsed from the response body (`parse_response` in `collect.py`). The request headers, including the key, are never written.
 - **Reproduction check:** In a fresh copy of the repo with no `.env`, no key in the environment and networking switched off (`unshare -n`), the README steps (verify checksum → unpack → `python -m src.evaluate`) give byte-identical `results/`, figures and README. `--data-dir` gives the same. `src.embed` and `src.train` also run offline and reproduce `router_table` exactly.
 - **`evaluate` opens the cache read-only** (`mode=ro`), so a run can't modify a downloaded cache.
-- **License:** The archive contains problem text from CC BY-NC-SA 4.0 sources (MathArena AIME 2025/2026), so `DATA_LICENSE.txt` restricts the archive to non-commercial use. The repo's code has no license file yet.
+- **License:** The archive contains problem text from CC BY-NC-SA 4.0 sources (MathArena AIME 2025/2026), so `DATA_LICENSE.txt` restricts the archive to non-commercial use.
 - **If wrong:** If the checksum in the README and the uploaded file ever disagree (for example, after rebuilding the archive), the verify step fails for everyone. Rebuild means: new tarball, new SHA256 in README, new release asset.
 
 ### S5-5 Sources for the numbers in the results discussion, and corrections made while checking them

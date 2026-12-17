@@ -1,6 +1,6 @@
 """Call models through OpenRouter, cache every response in SQLite, and enforce the spend cap.
 
-The three rules this file exists to enforce (from the project rules):
+The three rules this file enforces:
   1. Never pay for the same call twice: every response is cached by
      (openrouter_id, reasoning_effort, max_tokens, problem_id, prompt_version),
      and a cached call is never re-sent.

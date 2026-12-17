@@ -4,8 +4,6 @@
 
 I built a router that sends each AIME problem to the cheapest of three models it expects to solve it. Against always using the top rung, deepseek@low, the text router cuts cost by 17.7% at 1.3 points lower accuracy. But it is no better than random routing at the same cost, so the savings come from mixing in cheaper models, not from routing intelligently. The top rung costs only 2.5× the cheapest, which already solves 80.8% of problems, so choosing the models mattered more than routing between them.
 
-Route each competition math problem to the cheapest model setting likely to solve it, and measure how much of the cost gap between "always use the top rung" and a perfect oracle the router closes, at equal accuracy.
-
 ## Problem
 
 Cheap models now solve most competition math, but not all of it. If a router could tell in advance which problems the cheap model will get right, it could send only the rest to a more expensive model and pay less for the same accuracy.
@@ -26,11 +24,13 @@ The project started on MATH. A model screen found it saturated: on 50 level 4–
 ### Models
 Routing ladder (fixed before evaluation, from a 40-problem screen):
 
-| Rung | Model | Reasoning effort | Price in / out ($/1M tokens) |
-|---|---|---|---|
-| 1 (cheapest) | anthropic/claude-haiku-5.5 | none | 0.10 / 0.50 |
-| 2 | openai/gpt-6-luna | default (medium) | 0.10 / 0.50 |
-| 3 (top) | deepseek/deepseek-v4.1-flash | low | 0.05 / 0.48 |
+| Rung | Model | Reasoning effort | Price in / out ($/1M tokens) | $ per 1k problems |
+|---|---|---|---|---|
+| 1 (cheapest) | anthropic/claude-haiku-5.5 | none | 0.10 / 0.50 | 0.54 |
+| 2 | openai/gpt-6-luna | default (medium) | 0.10 / 0.50 | 0.95 |
+| 3 (top) | deepseek/deepseek-v4.1-flash | low | 0.05 / 0.48 | 1.34 |
+
+Per-problem cost (from [`results/baselines.md`](results/baselines.md)) differs from per-token price because Luna and deepseek@low also pay for reasoning tokens, which haiku@none doesn't produce.
 
 Reference (not a routing option): openai/gpt-6.2-sol, default effort, $2.00 / $10.00.
 
@@ -59,7 +59,7 @@ Three routers are compared on one cost vs. accuracy chart. In every one, each pr
 - **Metadata router, a cheating baseline.** Same rule, but the classifiers see only the AIME problem number and era. A real router wouldn't have either. This checks whether the text router learns more than "late problems are hard".
 - **Cascade.** Always call haiku@none. A classifier on Haiku's *response* predicts P(correct) from four things: whether an answer was extracted, whether it's an integer 0–999, whether the response hit the cut-off, and log output tokens. Below t, call Luna and do the same, adding log reasoning tokens; below t again, call deepseek@low. The cost counts every call made, so Haiku is always paid for.
 
-**The cascade was added after seeing the first results**, which showed the text router barely beating the metadata baseline. Its features were fixed before any cascade result was computed, and no other router variants were tried. Even so, it's a design choice made with the 951 evaluation problems in view.
+**The cascade was added after seeing the text router's results**, which showed it barely beating the metadata baseline. Its features were fixed before any cascade result was computed, and no other router variants were tried. Even so, it's a design choice made with the 951 evaluation problems in view.
 
 Sweeping t from 0 to 1 traces each router's curve. Random routing is the straight line between neighbouring rungs: its expected accuracy at each cost. All confidence intervals come from 2,000 bootstrap resamples of the problems.
 
@@ -87,7 +87,7 @@ No router curve sits clearly above random routing, except the cascade at the che
 | $1.30                    | -0.2 [-0.6, +0.2] | -0.5 [-1.2, +0.2] | -2.1 [-3.7, -0.7] |
 <!-- END results/versus_random_at_budgets_wide.md -->
 
-The text and metadata routers are no better than random routing at any budget: every interval includes zero. The cascade, added after I saw the Stage 3 results, beats random only at $0.60, by 1.1 points [+0.2, +2.0], and is worse than random from $1.00 up. It catches Haiku's wrong answers well (AUC 0.86), but those are the hard problems, where Luna and DeepSeek use 2.8 and 3.4 times as many reasoning tokens. Paying for Haiku and then for an expensive escalation costs 38.7% more than always deepseek@low at the 1-point target.
+The text and metadata routers are no better than random routing at any budget: every interval includes zero. The cascade, added after seeing the text router's results, beats random only at $0.60, by 1.1 points [+0.2, +2.0], and is worse than random from $1.00 up. It catches Haiku's wrong answers well (AUC 0.86), but those are the hard problems, where Luna and DeepSeek use 2.8 and 3.4 times as many reasoning tokens. Paying for Haiku and then for an expensive escalation costs 38.7% more than always deepseek@low at the 1-point target.
 
 ### One operating point: within 1 point of always deepseek@low
 This is one operating point on the curves above. For each router: the cheapest threshold whose accuracy is within 1 point of always deepseek@low, with the threshold for each fold chosen on the other four folds. On held-out problems the 1-point target can be missed. Always deepseek@low costs $1.338 per 1,000 problems at 97.2%; the oracle costs $0.773.
@@ -116,7 +116,7 @@ Haiku's accuracy falls from 90.6% on pre-2000 problems to 76.1% on 2020+ problem
 ### Separate finding: the cheap ladder vs. a frontier model (Sol)
 **These are not the router's savings; the router is measured against always deepseek@low above.** Accuracy and cost of each rung, each router and the oracle vs. always gpt-6.2-sol: [`results/separate_finding_vs_sol.md`](results/separate_finding_vs_sol.md).
 
-This is a separate finding, not router savings. Always deepseek@low costs $1.338 per 1,000 problems, about 3.9 times less than always Sol at $5.180. It is 1.4 points less accurate (97.2% vs 98.5%). On AIME, the frontier model buys little extra accuracy for its price.
+Always deepseek@low costs $1.338 per 1,000 problems, about 3.9 times less than always Sol at $5.180. It is 1.4 points less accurate (97.2% vs 98.5%). On AIME, the frontier model buys little extra accuracy for its price.
 
 ### Calibration and failure analysis
 ![Calibration](figures/calibration.png)
