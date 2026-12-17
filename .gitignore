@@ -1,0 +1,11 @@
+# Secrets
+.env
+
+# Data: API cache, results tables, downloaded datasets
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

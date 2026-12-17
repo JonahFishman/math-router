@@ -1,0 +1,15 @@
+# Install with:  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+pandas
+pyarrow
+numpy
+pyyaml
+python-dotenv
+huggingface_hub
+httpx
+math-verify[antlr4_13_2]==0.9.0
+scikit-learn==1.10.0
+sentence-transformers==6.3.0
+matplotlib==3.11.2
+tabulate                # pandas .to_markdown() for the results/*.md tables
+# torch comes with sentence-transformers; for a smaller CPU-only install, first run:
+#   .venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu

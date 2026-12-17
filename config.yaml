@@ -1,0 +1,232 @@
+# Central config for the math-router project.
+# Every number that affects results lives here, so a reader can see all the knobs in one place.
+
+seed: 42
+
+# ---------------------------------------------------------------------------
+# Router features: what the router is NOT allowed to see.
+# REVIEW: S1-11. These columns describe difficulty/source, which a real router wouldn't
+# know for a new problem. They're used only for the "cheating" difficulty baseline and
+# for the contamination check. train.py must refuse to use any of them as a feature.
+# ---------------------------------------------------------------------------
+never_router_features:
+  - level           # MATH
+  - subject         # MATH
+  - year            # AIME
+  - era             # AIME (derived from year)
+  - contest         # AIME (I / II / single)
+  - problem_number  # AIME (1-15, rough difficulty)
+  - number_band     # AIME (derived from problem_number)
+  - source_repo     # AIME (which HF mirror; correlates with year)
+
+# ---------------------------------------------------------------------------
+# MAIN dataset: AIME 1983-2026  (REVIEW: S1-10, S1-12)
+# Four Hugging Face sources, each pinned to an exact commit.
+# ---------------------------------------------------------------------------
+aime_dataset:
+  sources:
+    - {repo: gneubig/aime-1983-2024, file: AIME_Dataset_1983_2024.csv,         revision: 5d610df981dec508dd93d0a16333a029ac1739d8, license: CC0-1.0,         years: "1983-2023"}
+    - {repo: Maxwell-Jia/AIME_2024,  file: aime_2024_problems.parquet,         revision: 8d88b2876a82a080e2f172cc9b25d0d9d2cb4792, license: MIT,             years: "2024"}
+    - {repo: MathArena/aime_2025,    file: data/train-00000-of-00001.parquet,  revision: c94da77eb22bbd6439e62a323bec18493a421302, license: CC-BY-NC-SA-4.0, years: "2025"}
+    - {repo: MathArena/aime_2026,    file: data/train-00000-of-00001.parquet,  revision: d61f486805306e6e6b5913504c07763a99e1b112, license: CC-BY-NC-SA-4.0, years: "2026"}
+  # Problems with no single answer.  REVIEW: S1-12
+  drop_ids: ["2022-II-8"]   # official answer: "080 or 081 (both were accepted)"
+  # Problems flagged by the figure rule that I checked and want kept anyway.
+  # 1990-14, 1992-4, 1999-2: false positives of the figure rule (I restored these 2026-12-16).
+  figure_rule_keep_ids: ["1990-14", "1992-4", "1999-2"]
+  # The AIME screen problems are excluded from the final evaluation (REVIEW: S2-8).
+  n_screen: 40
+  # FROZEN screen set, in screen order: the 40 problems drawn by data_aime.draw_screen
+  # (seed 42) on 2026-12-16. Frozen so that restoring or dropping problems later can't
+  # change which problems were used to choose the models.
+  screen_ids: ["1988-14", "2004-II-13", "2025-II-9", "2004-II-4", "1983-10", "2018-II-6", "2023-II-13", "2024-II-2", "1987-5", "1983-11", "2014-I-15", "2026-II-7", "2014-I-5", "1998-6", "2019-I-6", "2021-II-12", "2021-II-2", "1983-1", "1995-13", "2008-I-11", "2020-I-6", "2008-I-2", "1986-10", "2011-II-10", "2020-I-15", "2020-I-5", "1995-2", "1983-15", "2015-I-12", "2024-II-9", "2015-I-2", "1983-6", "2006-II-10", "2020-II-15", "2020-II-5", "1983-5", "1996-14", "2012-I-11", "2020-II-6", "2011-II-4"]
+  # Eras for the contamination check / stratification.  REVIEW: S2-8
+  eras:
+    pre-2000:  [1983, 1999]
+    2000-2019: [2000, 2019]
+    2020+:     [2020, 2026]
+  number_bands:
+    "1-5":   [1, 5]
+    "6-10":  [6, 10]
+    "11-15": [11, 15]
+
+# ---------------------------------------------------------------------------
+# SATURATION section: MATH (Hendrycks et al.)
+# ---------------------------------------------------------------------------
+math_dataset:
+  hf_repo: EleutherAI/hendrycks_math        # MIT license
+  # REVIEW: S1-1 (pin the exact dataset commit so the sample is reproducible)
+  hf_revision: 21a5633873b6a120296cce3e2df9d5550074f4a3
+  split: test                                # REVIEW: S1-2 (test split only, 5,000 problems)
+  subsets:
+    - algebra
+    - counting_and_probability
+    - geometry
+    - intermediate_algebra
+    - number_theory
+    - prealgebra
+    - precalculus
+
+# REVIEW: S1-4 (sample size and level mix)
+# How many problems to draw from each difficulty level. Within a level,
+# problems are split across subjects in proportion to how common each subject is.
+math_sample:
+  per_level:
+    1: 100
+    2: 150
+    3: 250
+    4: 250
+    5: 250
+
+# ---------------------------------------------------------------------------
+# Model registry: every model we might call.
+# Prices are the OpenRouter model-listing prices (USD per 1M tokens), checked 2026-12-16.
+# REVIEW: S1-7 (provider pinning)  REVIEW: S1-8 (which price the analysis uses)
+# The final 3-4 model ladder is chosen from the AIME screen results.
+# llama-8b is screen-only: dropped from the routing lineup (I decided, 2026-12-16) because its few
+# correct AIME answers look memorized (all pre-2020, short outputs).
+# ---------------------------------------------------------------------------
+models:
+  - {name: llama-8b,       openrouter_id: meta-llama/llama-3.1-8b-instruct, provider: DeepInfra,        price_in_per_m: 0.02,  price_out_per_m: 0.04,  temperature_supported: true, max_tokens_cap: 16000}  # host max is 16,384 (REVIEW: S2-10)
+  - {name: qwen3.5-9b,     openrouter_id: qwen/qwen3.5-9b,                  provider: DeepInfra,        price_in_per_m: 0.085, price_out_per_m: 0.125, temperature_supported: true}
+  - {name: gpt-oss-20b,    openrouter_id: openai/gpt-oss-20b,               provider: DeepInfra,        price_in_per_m: 0.03,  price_out_per_m: 0.13,  temperature_supported: true}
+  - {name: deepseek-flash, openrouter_id: deepseek/deepseek-v4.1-flash,     provider: DeepInfra,        price_in_per_m: 0.05,  price_out_per_m: 0.48,  temperature_supported: true}
+  - {name: gemini-lite,    openrouter_id: google/gemini-3.1-flash-lite,     provider: Google AI Studio, price_in_per_m: 0.25,  price_out_per_m: 1.50,  temperature_supported: true}
+  - {name: haiku-5.5,      openrouter_id: anthropic/claude-haiku-5.5,       provider: Anthropic,        price_in_per_m: 0.10,  price_out_per_m: 0.50,  temperature_supported: false}
+  - {name: gpt-6-luna,     openrouter_id: openai/gpt-6-luna,                provider: OpenAI,           price_in_per_m: 0.10,  price_out_per_m: 0.50,  temperature_supported: false, rate_limit_rpm: 15}
+  # Reasoning-effort variants (REVIEW: S2-5). Same model and price; `reasoning_effort` is sent
+  # as reasoning.effort. Supported efforts per OpenRouter's model metadata (2026-12-16):
+  # all three support low and none; defaults are Luna=medium, DeepSeek=high, Haiku=medium.
+  - {name: gpt-6-luna@low,      openrouter_id: openai/gpt-6-luna,            provider: OpenAI,    price_in_per_m: 0.10, price_out_per_m: 0.50, temperature_supported: false, rate_limit_rpm: 15, reasoning_effort: low}
+  - {name: gpt-6-luna@none,     openrouter_id: openai/gpt-6-luna,            provider: OpenAI,    price_in_per_m: 0.10, price_out_per_m: 0.50, temperature_supported: false, rate_limit_rpm: 15, reasoning_effort: none}
+  - {name: deepseek-flash@low,  openrouter_id: deepseek/deepseek-v4.1-flash, provider: DeepInfra, price_in_per_m: 0.05, price_out_per_m: 0.48, temperature_supported: true,  reasoning_effort: low}
+  - {name: deepseek-flash@none, openrouter_id: deepseek/deepseek-v4.1-flash, provider: DeepInfra, price_in_per_m: 0.05, price_out_per_m: 0.48, temperature_supported: true,  reasoning_effort: none}
+  - {name: haiku-5.5@low,       openrouter_id: anthropic/claude-haiku-5.5,   provider: Anthropic, price_in_per_m: 0.10, price_out_per_m: 0.50, temperature_supported: false, reasoning_effort: low}
+  - {name: haiku-5.5@none,      openrouter_id: anthropic/claude-haiku-5.5,   provider: Anthropic, price_in_per_m: 0.10, price_out_per_m: 0.50, temperature_supported: false, reasoning_effort: none}
+  - {name: gpt-6.1-terra,  openrouter_id: openai/gpt-6.1-terra,             provider: OpenAI,           price_in_per_m: 1.00,  price_out_per_m: 5.00,  temperature_supported: false, rate_limit_rpm: 15}
+  - {name: gpt-6.2-sol,    openrouter_id: openai/gpt-6.2-sol,               provider: OpenAI,           price_in_per_m: 2.00,  price_out_per_m: 10.00, temperature_supported: false, rate_limit_rpm: 15}
+  - {name: opus-5.5,       openrouter_id: anthropic/claude-opus-5.5,        provider: Anthropic,        price_in_per_m: 4.00,  price_out_per_m: 20.00, temperature_supported: false}
+
+# ---------------------------------------------------------------------------
+# FINAL LINEUP: fixed 2026-12-16 from the AIME screens (I approved it).
+# REVIEW: S2-13. Do NOT re-pick rungs after seeing eval results.
+# ---------------------------------------------------------------------------
+lineup:
+  # Routing ladder, cheapest -> top. The router tries rungs in this order; the top rung
+  # is the fallback when no rung's predicted P(correct) clears the threshold.
+  ladder: [haiku-5.5@none, gpt-6-luna, deepseek-flash@low]
+  # Reference only, NOT a routing option: answers "do cheap models match a frontier model?"
+  # Savings vs this model must never be presented as the router's savings.
+  reference: gpt-6.2-sol
+  # Short names used for column names in the per-problem table (correct_haiku, p_luna, ...).
+  short_names:
+    haiku-5.5@none: haiku
+    gpt-6-luna: luna
+    deepseek-flash@low: deepseek
+    gpt-6.2-sol: sol
+
+# ---------------------------------------------------------------------------
+# Stage 3: embeddings + per-model classifiers (no API calls; runs locally)
+# ---------------------------------------------------------------------------
+embedding:
+  # REVIEW: S3-1. 512-token window (MiniLM's is 256), 384 dims, MIT license, small enough for CPU.
+  model: BAAI/bge-small-en-v1.5
+  revision: 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a
+  batch_size: 32
+
+training:
+  n_outer_folds: 5          # out-of-fold predictions: every problem is scored by a model that never saw it
+  n_inner_folds: 5          # nested CV inside each outer training fold, only to choose C
+  # Inverse regularization strengths to try (smaller C = stronger shrinkage toward the base rate).
+  C_grid: [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
+  inner_scoring: neg_log_loss   # REVIEW: S3-4. we need good probabilities, not just good ranking
+  n_bootstrap: 2000             # resamples for AUC confidence intervals
+
+full_run:
+  prompt_version: v2
+  split: eval               # the 951 non-screen AIME problems
+  # Approved estimate ~$7.80 (2026-12-16). Hard cap set ~9% above it because the
+  # estimate comes from 40-problem means; if hit, the run stops and we ask before going on.
+  budget_usd: 8.50
+
+# ---------------------------------------------------------------------------
+# Prompts. The version is part of the cache key: change the prompt OR any call
+# setting here -> add a new version. Old responses then stay tied to old settings.
+# ---------------------------------------------------------------------------
+prompts:
+  v1:   # used for the MATH screen
+    # REVIEW: S2-1 (prompt wording)
+    template: |-
+      Solve the following math problem. Show your work step by step, then give your final answer in \boxed{}.
+
+      Problem:
+      {problem}
+    max_tokens: 16000       # REVIEW: S2-2 (includes reasoning tokens; truncated = wrong)
+  v2:   # same wording, more room for AIME-length reasoning  (REVIEW: S2-9)
+    template: |-
+      Solve the following math problem. Show your work step by step, then give your final answer in \boxed{}.
+
+      Problem:
+      {problem}
+    max_tokens: 32000
+
+# ---------------------------------------------------------------------------
+# Screens: run candidate models on a few problems to choose the lineup.
+# Each screen's budget is NEW spend allowed in one run, on top of what's already spent.
+# ---------------------------------------------------------------------------
+screens:
+  math:      # REVIEW: S2-4, S2-7
+    prompt_version: v1
+    n_problems: 50          # first 50 level-4/5 problems in the (shuffled) MATH sample
+    budget_usd: 0.25        # only for re-running the 15 calls that hit rate limits
+    models: [llama-8b, qwen3.5-9b, gpt-oss-20b, deepseek-flash, gemini-lite, haiku-5.5, gpt-6-luna]
+    # Frontier models get the first N of the same problems (they cost more).
+    limited_models: {gpt-6.2-sol: 20, opus-5.5: 20}
+  aime:      # REVIEW: S2-8
+    prompt_version: v2
+    n_problems: 40          # = aime_dataset.n_screen; stratified by era x problem-number band
+    # I approved $3.00 on 2026-12-16 for the whole AIME screen. First run spent $0.5624,
+    # so a rerun may spend at most the remainder.
+    budget_usd: 2.43
+    models: [llama-8b, gpt-oss-20b, deepseek-flash, haiku-5.5, gpt-6-luna, gemini-lite]
+    limited_models: {gpt-6.1-terra: 20, gpt-6.2-sol: 20, opus-5.5: 10}
+
+# (screens continued)
+  aime_effort:   # REVIEW: S2-5. Same 40 problems; defaults are already cached, so they cost nothing.
+    prompt_version: v2
+    n_problems: 40
+    budget_usd: 0.50        # I approved this 2026-12-16
+    models: [gpt-6-luna, gpt-6-luna@low, gpt-6-luna@none,
+             deepseek-flash, deepseek-flash@low, deepseek-flash@none,
+             haiku-5.5, haiku-5.5@low, haiku-5.5@none]
+    limited_models: {}
+
+# ---------------------------------------------------------------------------
+# Collection settings shared by all prompt versions
+# ---------------------------------------------------------------------------
+collection:
+  temperature: 0            # REVIEW: S2-2 (only sent to models that accept it)
+  spend_cap_usd: 100.0      # hard cap on total recorded spend, across all runs
+  max_parallel_calls: 8
+  # Requests per minute per model, unless the model's entry sets rate_limit_rpm.
+  # OpenRouter limits new accounts to 20 rpm on some models (hit on gpt-6-luna in the MATH screen).
+  default_rate_limit_rpm: 30
+  request_timeout_s: 900
+
+paths:
+  db: data/router.db          # REVIEW: S1-5 (SQLite as the one storage format)
+  figures: figures
+  results: results            # small result tables (CSV + Markdown) for the README; tracked in git
+
+# ---------------------------------------------------------------------------
+# Stage 4: evaluation (no API calls)
+# ---------------------------------------------------------------------------
+evaluation:
+  # Headline operating point: the cheapest threshold whose accuracy is within this many
+  # points of always deepseek@low.  REVIEW: S4-1
+  accuracy_tolerance: 0.01
+  n_bootstrap: 2000
+  calibration_bins: 10        # equal-count bins (predictions bunch near the base rate)
+  # Budgets ($ per 1k problems) at which each curve is read off and compared with random
+  # routing. Evenly spaced between always-haiku ($0.54) and always-deepseek@low ($1.34).  REVIEW: S5-1
+  budgets_usd_per_1k: [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3]

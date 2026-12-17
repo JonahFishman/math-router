@@ -1,0 +1,20 @@
+| router   | by          | group     |   n_problems |   routed_cheap |   cheap_and_wrong |   miss_rate_when_cheap |   top_also_wrong |
+|:---------|:------------|:----------|-------------:|---------------:|------------------:|-----------------------:|-----------------:|
+| text     | number_band | 1-5       |          320 |            208 |                 4 |                 0.0192 |                1 |
+| text     | number_band | 6-10      |          316 |            177 |                 8 |                 0.0452 |                0 |
+| text     | number_band | 11-15     |          315 |            171 |                10 |                 0.0585 |                1 |
+| text     | era         | pre-2000  |          202 |            126 |                 3 |                 0.0238 |                1 |
+| text     | era         | 2000-2019 |          561 |            330 |                16 |                 0.0485 |                1 |
+| text     | era         | 2020+     |          188 |            100 |                 3 |                 0.03   |                0 |
+| metadata | number_band | 1-5       |          320 |            284 |                10 |                 0.0352 |                0 |
+| metadata | number_band | 6-10      |          316 |            115 |                 6 |                 0.0522 |                0 |
+| metadata | number_band | 11-15     |          315 |             10 |                 2 |                 0.2    |                1 |
+| metadata | era         | pre-2000  |          202 |             97 |                 6 |                 0.0619 |                1 |
+| metadata | era         | 2000-2019 |          561 |            262 |                10 |                 0.0382 |                0 |
+| metadata | era         | 2020+     |          188 |             50 |                 2 |                 0.04   |                0 |
+| cascade  | number_band | 1-5       |          320 |            304 |                 6 |                 0.0197 |                1 |
+| cascade  | number_band | 6-10      |          316 |            273 |                 9 |                 0.033  |                0 |
+| cascade  | number_band | 11-15     |          315 |            202 |                12 |                 0.0594 |                2 |
+| cascade  | era         | pre-2000  |          202 |            182 |                 6 |                 0.033  |                1 |
+| cascade  | era         | 2000-2019 |          561 |            455 |                15 |                 0.033  |                0 |
+| cascade  | era         | 2020+     |          188 |            142 |                 6 |                 0.0423 |                2 |
