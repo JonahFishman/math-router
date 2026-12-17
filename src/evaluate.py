@@ -1,7 +1,9 @@
 """Stage 4: evaluate the routers against the baselines. No API calls: everything comes
 from router_table (made by src.train) and the cached responses.
 
-Run:  python -m src.evaluate
+Run:  python -m src.evaluate                      # uses data/ (the default)
+      python -m src.evaluate --data-dir PATH      # uses a downloaded cache somewhere else
+The cache is opened read-only, so this script can never change it.
 
 Read this file top to bottom; each numbered section is one idea.
 
@@ -26,6 +28,7 @@ Money units: every "cost" column is dollars per problem; tables show $ per 1,000
 Outputs: figures/*.png and results/*.csv + results/*.md. Also rewrites the two README
 tables that sit between BEGIN/END marker comments (see update_readme_tables).
 """
+import argparse
 import math
 import sqlite3
 from pathlib import Path
@@ -482,9 +485,9 @@ def failure_analysis(table: pd.DataFrame, outcomes: dict, ladder: list[str]) -> 
 # 10. MATH saturation (from the cached MATH screen; no new calls)
 # ---------------------------------------------------------------------------
 
-def math_saturation() -> pd.DataFrame:
+def math_saturation(data_dir: Path) -> pd.DataFrame:
     """Per model: accuracy, cut-off rate and cost on the 50 MATH level 4-5 screen problems."""
-    g = pd.read_csv(PROJECT_ROOT / "data" / "screen_math_grades.csv")
+    g = pd.read_csv(data_dir / "screen_math_grades.csv")
     rows = []
     for model, m in g.groupby("model"):
         rows.append({"model": model, "n": len(m), "accuracy": m["correct"].mean(),
@@ -654,9 +657,29 @@ def update_readme_tables(readme_path: Path, results_dir: Path) -> None:
     readme_path.write_text(text)
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Rebuild every figure and results table from the cache.")
+    parser.add_argument("--data-dir", type=Path, default=None,
+                        help="folder holding router.db and screen_math_grades.csv (default: data/)")
+    return parser.parse_args()
+
+
+def open_cache_read_only(db_path: Path) -> sqlite3.Connection:  # REVIEW: S5-4
+    """Open the SQLite cache read-only; a missing file is an error, not a new empty database."""
+    if not db_path.exists():
+        raise FileNotFoundError(f"{db_path} not found. Download the cache (see README, Reproduce).")
+    # "mode=ro" in a file: URI tells SQLite to refuse every write.
+    return sqlite3.connect(f"file:{db_path.resolve()}?mode=ro", uri=True)
+
+
 def main() -> None:
+    args = parse_args()
     cfg = load_config()
-    conn = sqlite3.connect(PROJECT_ROOT / cfg["paths"]["db"])
+    db_path = PROJECT_ROOT / cfg["paths"]["db"]
+    if args.data_dir is not None:
+        db_path = args.data_dir / db_path.name  # same file name (router.db), different folder
+    data_dir = db_path.parent
+    conn = open_cache_read_only(db_path)
     figures_dir = PROJECT_ROOT / cfg["paths"]["figures"]
     results_dir = PROJECT_ROOT / cfg["paths"]["results"]
     figures_dir.mkdir(exist_ok=True)
@@ -708,7 +731,7 @@ def main() -> None:
     sol_table = versus_sol(table, singles, outcomes, oracle, cfg)
     calib = calibration_bins(table, ladder, cfg["evaluation"]["calibration_bins"])
     failures = failure_analysis(table, outcomes, ladder)
-    math_table = math_saturation()
+    math_table = math_saturation(data_dir)
 
     # Save tables.
     baselines = singles.reset_index()

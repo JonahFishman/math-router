@@ -128,9 +128,29 @@ Reliability bins: [`results/calibration_bins.md`](results/calibration_bins.md). 
 
 ## Reproduce
 
+### From the published cache (no API key, no spending)
+Every model response is in a cache attached to the [v1.0 release](https://github.com/JonahFishman/math-router/releases/tag/v1.0): `math-router-cache-v1.0.tar.gz`, 8.4 MB compressed and 28 MB unpacked. It holds `data/router.db` (problems, responses, grades, embeddings, router_table) and the screen CSVs. No API keys or request headers are stored in it. Licenses for the problem text are in `data/DATA_LICENSE.txt` inside the archive.
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+
+# download the cache and its checksum
+curl -LO https://github.com/JonahFishman/math-router/releases/download/v1.0/math-router-cache-v1.0.tar.gz
+curl -LO https://github.com/JonahFishman/math-router/releases/download/v1.0/math-router-cache-v1.0.tar.gz.sha256
+
+# verify: should print "math-router-cache-v1.0.tar.gz: OK"
+# (expected SHA256: 7fac1e515a196b30e1738cbb41ccba6a73ae55b85771808c316d9d4bb619f975)
+sha256sum -c math-router-cache-v1.0.tar.gz.sha256   # macOS: shasum -a 256 -c ...
+
+tar -xzf math-router-cache-v1.0.tar.gz              # unpacks into data/
+.venv/bin/python -m src.evaluate                    # all figures, results/ tables and README tables (~5 min)
+```
+
+No `.env` or API key is needed. `src.evaluate` opens the cache read-only and makes no network calls. To keep the cache somewhere other than `data/`, unpack it there and run `.venv/bin/python -m src.evaluate --data-dir path/to/data`. `src.embed` and `src.train` also rerun from the cache without a key, if you want to rebuild the embeddings and classifiers too (`src.embed` downloads the embedding model from Hugging Face once).
+
+### From scratch (makes paid API calls)
+```bash
 cp .env.example .env              # then add your OpenRouter key
 
 .venv/bin/python -m src.data          # MATH sample      -> data/router.db
