@@ -270,6 +270,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 - Luna and DeepSeek: AUC CIs include or nearly reach 0.5, and Brier skill is ~0. Their predictions are close to the base rate for every problem.
 - Inner CV mostly chose tiny C (0.0001–0.003) for the text router, i.e. heavy shrinkage.
 - Quick ablation for Haiku (scratch check, not part of the pipeline): the 3 cheap features alone give AUC 0.69; the embedding alone gives 0.66; both together give 0.67.
+- Same ablation for Luna (scratch check, 2026-12-17, same nested CV and folds; the "both" rows reproduce the recorded AUCs exactly): cheap features alone 0.46 [0.38, 0.53], embedding alone 0.59 [0.51, 0.66], both 0.58 [0.51, 0.66]. For Luna, the opposite of Haiku: the embedding carries the little signal there is and problem length carries none. The README says so.
 - **Caution:** Any further feature iteration (a different embedder, PCA, etc.) would be chosen by looking at these same 951 problems. There's no separate test set, so each round makes the reported AUC a little optimistic.
 
 ### S3-10 Cascade router: added AFTER seeing the Stage 3 results (I decided, 2026-12-16)
@@ -331,7 +332,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 
 - Optimistic version (t chosen on all problems): text 14.3% savings, metadata 10.7%, cascade −30.1%.
 - The text router sends almost nothing to Haiku. Its operating point splits problems between Luna and DeepSeek using Luna's text classifier (AUC 0.58).
-- Between $0.54 and $0.80 per 1k, the cascade's curve is above random routing, by up to 1.8 points. The text router is above random by at most 0.8 points, and metadata by at most 0.5. At the headline accuracy, it costs more than always deepseek@low, because the problems Haiku misses are also the expensive ones for Luna and DeepSeek. Mean $ per 1k when Haiku is wrong vs right: Luna 1.83 vs 0.74, DeepSeek 2.90 vs 0.97.
+- Between $0.54 and $0.80 per 1k, the cascade's curve is above random routing, by up to 1.8 points. The text router is above random by at most 0.8 points, and metadata by at most 0.5. At the headline accuracy, it costs more than always deepseek@low, because the problems Haiku misses are also the expensive ones for Luna and DeepSeek. Mean $ per 1k when Haiku is wrong vs right: Luna 1.83 vs 0.74, DeepSeek 2.90 vs 0.97. Mean reasoning tokens on the same split (checked 2026-12-17): Luna 3,129 vs 1,123 (2.8×), DeepSeek 6,369 vs 1,860 (3.4×). The extra cost is longer reasoning, not higher prices.
 
 
 ## Stage 5: Write-up
@@ -349,7 +350,7 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 ### S5-3 README structure
 - Results opens with the cost–accuracy chart, then the budget table, then the 1-point operating point (labeled as one point on the curves), then the contamination check, the separate Sol finding, calibration/failures, and MATH saturation.
 - The README says the cascade was added after the Stage 3 results (Method, and again in Limitations).
-- Interpretation sections are not written yet. The README states what was measured, not what it means.
+- The Summary and the 7 interpretation paragraphs follow two rules: every number matches `results/` (or the REVIEW entry it cites), and an interval that includes zero is reported as "no better than" / "no worse than". See S5-5.
 - The two README tables (`results/versus_random_at_budgets_wide.md` and `results/headline_readme.md`) sit between `<!-- BEGIN results/<name>.md -->` / `<!-- END ... -->` markers. `src.evaluate` rewrites them on every run (`update_readme_tables`) and stops with an error if a marker is missing, so they can't go stale. Text outside the markers, including numbers quoted in prose, is not updated.
 
 ### S5-4 Published cache (v1.0 release attachment)
@@ -359,3 +360,12 @@ Format: **Choice** / **Alternatives** / **If this is wrong**.
 - **`evaluate` opens the cache read-only** (`mode=ro`), so a run can't modify a downloaded cache.
 - **License:** The archive contains problem text from CC BY-NC-SA 4.0 sources (MathArena AIME 2025/2026), so `DATA_LICENSE.txt` restricts the archive to non-commercial use. The repo's code has no license file yet.
 - **If wrong:** If the checksum in the README and the uploaded file ever disagree (for example, after rebuilding the archive), the verify step fails for everyone. Rebuild means: new tarball, new SHA256 in README, new release asset.
+
+### S5-5 Sources for the numbers in the results discussion, and corrections made while checking them
+- **Sources:** Most numbers come from `results/*.csv`. A few aren't in any results table, and the README points to where each one is recorded: classifier AUCs (`classifier_report` table, S3-9/S3-10), the Luna ablation (S3-9), reasoning tokens when Haiku is wrong (S4), and cost and accuracy on problems 1–5 vs 11–15 (S5-2). A script recomputed every cited number from these sources before commit.
+- **Corrections made while checking:** draft figures that the recomputation changed.
+  - The cost spread is 2.5×, not 2.4×: always deepseek@low $1.338 vs always Haiku $0.538 per 1k, a ratio of 2.49.
+  - deepseek@low trails Sol by 1.4 points (97.16% vs 98.53%), not 1.3.
+  - Haiku's accuracy is given as 80.8%, not rounded to 81%.
+  - "Problem length carries the signal and the embedding adds nothing" holds for Haiku, but not for the Luna classifier that decides the text router's split. For Luna the cheap features alone score 0.46 and the embedding alone 0.59 (S3-9). The README follows the data.
+- **Point estimates without a CI:** the Sol vs deepseek@low gap (1.4 points) and the problems 1–5 accuracy gap (96.6% vs 94.1%) are differences of means. No CI was computed for them, so the text states them as differences and never calls them significant.

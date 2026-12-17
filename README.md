@@ -2,6 +2,8 @@
 
 ## Summary
 
+I built a router that sends each AIME problem to the cheapest of three models it expects to solve it. Against always using the top rung, deepseek@low, the text router cuts cost by 17.7% at 1.3 points lower accuracy. But it is no better than random routing at the same cost, so the savings come from mixing in cheaper models, not from routing intelligently. The top rung costs only 2.5× the cheapest, which already solves 80.8% of problems, so choosing the models mattered more than routing between them.
+
 Route each competition math problem to the cheapest model setting likely to solve it, and measure how much of the cost gap between "always use the top rung" and a perfect oracle the router closes, at equal accuracy.
 
 ## Problem
@@ -68,6 +70,8 @@ Details and alternatives for every choice: [REVIEW.md](REVIEW.md).
 ### Cost vs. accuracy
 ![Cost vs accuracy](figures/cost_accuracy.png)
 
+No router curve sits clearly above random routing, except the cascade at the cheapest end. There is little room to win. Always deepseek@low costs $1.338 per 1,000 problems, only 2.5× always Haiku, and Haiku alone already solves 80.8%. Picking the right models for the ladder mattered more than routing between them.
+
 **Accuracy minus random routing at the same cost, in points [95% CI].** For each budget, the table reads each curve at the highest threshold whose cost stays within the budget, and compares it with random routing at that cost. It's a descriptive reading of the curves above, with no tuning. Exact costs and thresholds: [`results/versus_random_at_budgets.md`](results/versus_random_at_budgets.md).
 
 <!-- BEGIN results/versus_random_at_budgets_wide.md -->
@@ -83,6 +87,8 @@ Details and alternatives for every choice: [REVIEW.md](REVIEW.md).
 | $1.30                    | -0.2 [-0.6, +0.2] | -0.5 [-1.2, +0.2] | -2.1 [-3.7, -0.7] |
 <!-- END results/versus_random_at_budgets_wide.md -->
 
+The text and metadata routers are no better than random routing at any budget: every interval includes zero. The cascade, added after I saw the Stage 3 results, beats random only at $0.60, by 1.1 points [+0.2, +2.0], and is worse than random from $1.00 up. It catches Haiku's wrong answers well (AUC 0.86), but those are the hard problems, where Luna and DeepSeek use 2.8 and 3.4 times as many reasoning tokens. Paying for Haiku and then for an expensive escalation costs 38.7% more than always deepseek@low at the 1-point target.
+
 ### One operating point: within 1 point of always deepseek@low
 This is one operating point on the curves above. For each router: the cheapest threshold whose accuracy is within 1 point of always deepseek@low, with the threshold for each fold chosen on the other four folds. On held-out problems the 1-point target can be missed. Always deepseek@low costs $1.338 per 1,000 problems at 97.2%; the oracle costs $0.773.
 
@@ -96,6 +102,8 @@ This is one operating point on the curves above. For each router: the cheapest t
 
 Full table: [`results/headline.md`](results/headline.md). The same numbers with t chosen on all problems (optimistic): [`results/headline_in_sample_optimistic.md`](results/headline_in_sample_optimistic.md). Thresholds per fold: [`results/thresholds_per_fold.md`](results/thresholds_per_fold.md).
 
+At this operating point the text router costs 17.7% less than always deepseek@low and closes 41.9% of the gap to the oracle. It lands 1.3 points below deepseek@low [-2.3, -0.2], so on held-out folds it misses the 1-point target. It is no better than random routing at the same cost (+0.1 points [-0.8, +1.2]), so the savings come from the cheaper models in the mix. The metadata router saves 8.0% and is also no better than random.
+
 ### Contamination check: results by era
 ![Accuracy by era](figures/accuracy_by_era.png)
 
@@ -103,16 +111,24 @@ Full table: [`results/headline.md`](results/headline.md). The same numbers with 
 - **2026 alone:** [`results/accuracy_2026.md`](results/accuracy_2026.md). 28 evaluation problems: one 2026 problem was in the model-selection screen and one was dropped for a missing figure. It's the year most likely to be after the models' training cutoffs, but too small to count as an era result.
 - **"Known answer" citations:** how often each model's response says "the known/standard answer", by era, with accuracy when it does vs. doesn't: [`results/known_answer_by_era.md`](results/known_answer_by_era.md). Descriptive only; never a router feature.
 
+Haiku's accuracy falls from 90.6% on pre-2000 problems to 76.1% on 2020+ problems, and the two intervals don't overlap. Only Haiku says it is using a "known" or "standard" answer, in 316 of 951 responses, and it is less accurate when it does (66.1% vs 88.0%). On 2020+ problems the text router still saves 17.0% against always deepseek@low and is still no better than random routing. 2026 has only 28 problems, too few to conclude anything.
+
 ### Separate finding: the cheap ladder vs. a frontier model (Sol)
 **These are not the router's savings; the router is measured against always deepseek@low above.** Accuracy and cost of each rung, each router and the oracle vs. always gpt-6.2-sol: [`results/separate_finding_vs_sol.md`](results/separate_finding_vs_sol.md).
+
+This is a separate finding, not router savings. Always deepseek@low costs $1.338 per 1,000 problems, about 3.9 times less than always Sol at $5.180. It is 1.4 points less accurate (97.2% vs 98.5%). On AIME, the frontier model buys little extra accuracy for its price.
 
 ### Calibration and failure analysis
 ![Calibration](figures/calibration.png)
 
 Reliability bins: [`results/calibration_bins.md`](results/calibration_bins.md). Problems a router answered with a cheaper rung that got them wrong, by problem-number band and era: [`results/failure_analysis.md`](results/failure_analysis.md). Per-rung classifier quality (out-of-fold AUC with 95% CIs) is in REVIEW.md, S3-9 and S3-10.
 
+At the 1-point target the text router almost never trusts Haiku: it sends 0.7% of problems there, 57.7% to Luna and 41.5% to DeepSeek. That split rests on Luna's classifier, which is near chance (AUC 0.58 [0.51, 0.66]), and what signal it has comes from the embedding, not from problem length (REVIEW S3-9). The metadata router predicts Haiku better (AUC 0.75 vs 0.67) but is no better than random, because easy problems are cheap for every model. On problems 1–5, sending a problem to Haiku instead of Luna saves $0.09 per 1,000 and drops accuracy from 96.6% to 94.1%; on problems 11–15 the same move saves $0.88 (REVIEW S5-2).
+
 ### Saturation: current models on MATH
 50 level 4–5 MATH problems (Sol and Opus ran on the first 20 only): [`results/math_saturation.md`](results/math_saturation.md).
+
+MATH is saturated: on 50 level 4–5 problems Luna and DeepSeek scored 100%, and Haiku and gpt-oss-20b scored 98%. Luna cost $0.231 per 1,000 problems. Sol and Opus also scored 100% on their 20 problems, at $2.424 and $12.594. Cheap models now match frontier models here, so there is nothing left to route.
 
 ## Limitations
 
