@@ -166,3 +166,7 @@ cp .env.example .env              # then add your OpenRouter key
 ```
 
 Total API spend: **$9.05** (MATH screen, AIME model screen, effort screen and the full AIME run), against a $100 hard cap.
+
+## License
+
+The code in this repository is under the [MIT License](LICENSE). That covers the code only. The response cache attached to the release (`math-router-cache-v1.0.tar.gz`) contains problem text from other sources and follows `data/DATA_LICENSE.txt` inside the archive. Part of it is CC BY-NC-SA 4.0, so the archive is for non-commercial use only.
