@@ -7,13 +7,13 @@ which parses both answers into symbolic math and checks whether they're equal
 
 Every response gets a `grade_status` so failures can be counted and inspected:
     ok           - answer extracted and checked (correct may be True or False)
-    truncated    - model hit max_tokens; counted as wrong            (REVIEW: S2-2)
-    no_answer    - no \\boxed{} and no "Final Answer:" line; wrong   (REVIEW: S2-3, S2-6)
+    truncated    - model hit max_tokens; counted as wrong            (DECISION: S2-2)
+    no_answer    - no \\boxed{} and no "Final Answer:" line; wrong   (DECISION: S2-3, S2-6)
     parse_failed - math-verify couldn't parse one side; wrong, logged
 
 and an `extraction` field saying where the answer came from:
     boxed         - the last \\boxed{} in the response (the normal case)
-    final_answer  - fallback: the last "Final Answer: X" line   (REVIEW: S2-6)
+    final_answer  - fallback: the last "Final Answer: X" line   (DECISION: S2-6)
     none          - nothing found
 """
 
@@ -34,8 +34,8 @@ FINAL_ANSWER_RE = re.compile(r"final answer\s*:?\**\s*:?\s*(.+)", re.IGNORECASE)
 def extract_answer(response_text: str) -> tuple[str | None, str]:
     """Find the model's final answer. Returns (answer, how_it_was_found).
 
-    REVIEW: S2-3 - prefer the LAST \\boxed{} in the response.
-    REVIEW: S2-6 - if there's no box, fall back to the last "Final Answer: X" line.
+    DECISION: S2-3 - prefer the LAST \\boxed{} in the response.
+    DECISION: S2-6 - if there's no box, fall back to the last "Final Answer: X" line.
     Applied identically to every model.
     """
     boxes = find_boxed_answers(response_text)
@@ -128,10 +128,10 @@ def summarize(g: pd.DataFrame) -> pd.Series:
         "n": len(g),
         "accuracy": g["correct"].mean(),
         "cutoff_rate": (g["grade_status"] == "truncated").mean(),
-        "fallback_rate": (g["extraction"] == "final_answer").mean(),  # REVIEW: S2-6
+        "fallback_rate": (g["extraction"] == "final_answer").mean(),  # DECISION: S2-6
         "no_answer": int((g["grade_status"] == "no_answer").sum()),
         "parse_failed": int((g["grade_status"] == "parse_failed").sum()),
-        "mean_reason_tok": g["reasoning_tokens"].mean(),               # REVIEW: S2-5 re-check
+        "mean_reason_tok": g["reasoning_tokens"].mean(),               # DECISION: S2-5 re-check
         "usd_per_1k": g["billed_cost"].mean() * 1000,
     })
 

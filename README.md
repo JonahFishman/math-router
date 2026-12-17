@@ -47,7 +47,7 @@ Problem:
 ```
 
 - `max_tokens` 32,000. A response cut off at the limit counts as wrong.
-- Temperature 0 for deepseek-flash. Haiku, Luna and Sol ran at their defaults: none of their OpenRouter providers list `temperature` as a supported parameter, so the code never sends it to them (REVIEW S2-2).
+- Temperature 0 for deepseek-flash. Haiku, Luna and Sol ran at their defaults: none of their OpenRouter providers list `temperature` as a supported parameter, so the code never sends it to them (DECISIONS S2-2).
 - One call per (model, problem). Every response is cached, so reruns cost nothing.
 - Grading: the last `\boxed{}` (falling back to a "Final Answer:" line) is checked against the reference with [`math-verify`](https://github.com/huggingface/Math-Verify).
 
@@ -63,7 +63,7 @@ Three routers are compared on one cost vs. accuracy chart. In every one, each pr
 
 Sweeping t from 0 to 1 traces each router's curve. Random routing is the straight line between neighbouring rungs: its expected accuracy at each cost. All confidence intervals come from 2,000 bootstrap resamples of the problems.
 
-Details and alternatives for every choice: [REVIEW.md](REVIEW.md).
+Details and alternatives for every choice: [DECISIONS.md](DECISIONS.md).
 
 ## Results
 
@@ -121,9 +121,9 @@ Always deepseek@low costs $1.338 per 1,000 problems, about 3.9 times less than a
 ### Calibration and failure analysis
 ![Calibration](figures/calibration.png)
 
-Reliability bins: [`results/calibration_bins.md`](results/calibration_bins.md). Problems a router answered with a cheaper rung that got them wrong, by problem-number band and era: [`results/failure_analysis.md`](results/failure_analysis.md). Per-rung classifier quality (out-of-fold AUC with 95% CIs) is in REVIEW.md, S3-9 and S3-10.
+Reliability bins: [`results/calibration_bins.md`](results/calibration_bins.md). Problems a router answered with a cheaper rung that got them wrong, by problem-number band and era: [`results/failure_analysis.md`](results/failure_analysis.md). Per-rung classifier quality (out-of-fold AUC with 95% CIs) is in DECISIONS.md, S3-9 and S3-10.
 
-At the 1-point target the text router almost never trusts Haiku: it sends 0.7% of problems there, 57.7% to Luna and 41.5% to DeepSeek. That split rests on Luna's classifier, which is near chance (AUC 0.58 [0.51, 0.66]), and what signal it has comes from the embedding, not from problem length (REVIEW S3-9). The metadata router predicts Haiku better (AUC 0.75 vs 0.67) but is no better than random, because easy problems are cheap for every model. On problems 1–5, sending a problem to Haiku instead of Luna saves $0.09 per 1,000 and drops accuracy from 96.6% to 94.1%; on problems 11–15 the same move saves $0.88 (REVIEW S5-2).
+At the 1-point target the text router almost never trusts Haiku: it sends 0.7% of problems there, 57.7% to Luna and 41.5% to DeepSeek. That split rests on Luna's classifier, which is near chance (AUC 0.58 [0.51, 0.66]), and what signal it has comes from the embedding, not from problem length (DECISIONS S3-9). The metadata router predicts Haiku better (AUC 0.75 vs 0.67) but is no better than random, because easy problems are cheap for every model. On problems 1–5, sending a problem to Haiku instead of Luna saves $0.09 per 1,000 and drops accuracy from 96.6% to 94.1%; on problems 11–15 the same move saves $0.88 (DECISIONS S5-2).
 
 ### Saturation: current models on MATH
 50 level 4–5 MATH problems (Sol and Opus ran on the first 20 only): [`results/math_saturation.md`](results/math_saturation.md).
@@ -137,7 +137,7 @@ MATH is saturated: on 50 level 4–5 problems Luna and DeepSeek scored 100%, and
 - The bootstrap CIs hold thresholds and classifiers fixed. They show which problems happened to be sampled, not the variation from retraining or re-choosing t, so the true uncertainty is somewhat larger.
 - Each model answered each problem once. Haiku, Luna and Sol ran at their default temperature because OpenRouter doesn't offer a temperature setting for them on any provider (checked against its endpoint listings; temperature 0 was never sent and tested). So a rerun could give different answers on some problems. Run-to-run variation wasn't measured.
 - The ladder was chosen on a 40-problem screen. Haiku misses 19% of evaluation problems, below the 30–60% the design aimed for, and the top rung costs only about 2.5× the bottom one. Both limit how much any router can save.
-- **Grader strictness (format, not math).** Answers must be in `\boxed{}` or on a "Final Answer:" line. haiku@none sometimes ends with a bold number like `**660**` instead. 9 of those bold numbers match the reference but are graded wrong; counting them would raise haiku@none from 80.8% to 81.7%. The grader was left unchanged to avoid tuning it after seeing evaluation results (REVIEW S2-14). As a result, routers send slightly more problems past Haiku than they need to.
+- **Grader strictness (format, not math).** Answers must be in `\boxed{}` or on a "Final Answer:" line. haiku@none sometimes ends with a bold number like `**660**` instead. 9 of those bold numbers match the reference but are graded wrong; counting them would raise haiku@none from 80.8% to 81.7%. The grader was left unchanged to avoid tuning it after seeing evaluation results (DECISIONS S2-14). As a result, routers send slightly more problems past Haiku than they need to.
 - 17 problems that depend on a figure missing from the text were dropped. 40 evaluation problems include Asymptote figure code, which the models saw but the text router's embedder didn't.
 - Costs are what OpenRouter billed on 2026-12-16, with one pinned provider per model. Different prices or providers would move every cost number.
 - Latency isn't measured, and the cascade makes up to three calls one after another.

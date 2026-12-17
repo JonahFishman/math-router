@@ -95,7 +95,7 @@ def route_before_calling(table: pd.DataFrame, ladder: list[str], t: float, prefi
 
 
 def route_cascade(table: pd.DataFrame, ladder: list[str], t: float) -> pd.DataFrame:
-    """Cascade: call rungs in order, stop at the first one whose response looks right.  REVIEW: S3-10
+    """Cascade: call rungs in order, stop at the first one whose response looks right.  DECISION: S3-10
 
     pc_<rung> = P(this rung's answer is correct | features of its response).
     Cost = every call made: Haiku always, Luna if Haiku was rejected, DeepSeek if both were.
@@ -200,7 +200,7 @@ def best_threshold(router: str, table: pd.DataFrame, ladder: list[str], toleranc
 
 
 def cross_fitted_outcome(router: str, table: pd.DataFrame, ladder: list[str], tolerance: float):
-    """Per-problem outcome where each fold's threshold was chosen on the other 4 folds.  REVIEW: S4-2
+    """Per-problem outcome where each fold's threshold was chosen on the other 4 folds.  DECISION: S4-2
 
     Choosing the best t on all 951 problems and then reporting results on those same
     problems would be optimistic: t gets tuned to this exact sample's noise. Here a
@@ -228,7 +228,7 @@ def headline_numbers(router_cost, router_correct, top_cost, top_correct, oracle_
     random-routing comparison.
     """
     gap = top_cost.mean() - oracle_cost.mean()
-    # Random routing at the router's cost: the line between the rungs' (cost, accuracy) points.  REVIEW: S4-3
+    # Random routing at the router's cost: the line between the rungs' (cost, accuracy) points.  DECISION: S4-3
     # .mean(axis=0) averages each column, giving one cost and one accuracy per rung.
     rung_cost_means, rung_acc_means = rung_costs.mean(axis=0), rung_correct.mean(axis=0)
     order = np.argsort(rung_cost_means)  # np.interp needs the x values in increasing order
@@ -264,7 +264,7 @@ def headline_arrays(outcome: pd.DataFrame, table: pd.DataFrame, oracle: pd.DataF
 
 def headline_with_ci(outcome: pd.DataFrame, table: pd.DataFrame, oracle: pd.DataFrame,
                      ladder: list[str], cfg: dict) -> dict:
-    """Headline metrics plus 95% bootstrap CIs (resampling problems).  REVIEW: S4-4
+    """Headline metrics plus 95% bootstrap CIs (resampling problems).  DECISION: S4-4
 
     Every resample uses the same problems for the router, the top rung, the oracle and the
     rungs (paired). Thresholds are held fixed, so this leaves out the noise from choosing t.
@@ -291,7 +291,7 @@ def headline_with_ci(outcome: pd.DataFrame, table: pd.DataFrame, oracle: pd.Data
 
 
 def versus_random_at_budgets(table, oracle, ladder, curves, cfg) -> pd.DataFrame:
-    """Each router's accuracy minus random routing's, read off the curve at fixed budgets.  REVIEW: S5-1
+    """Each router's accuracy minus random routing's, read off the curve at fixed budgets.  DECISION: S5-1
 
     Descriptive, not tuned: at each budget we take the highest threshold whose cost stays
     within the budget. That uses cost only, never accuracy, to pick the point.
@@ -437,7 +437,7 @@ def versus_sol(table, singles, outcomes, oracle, cfg) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 def calibration_bins(table: pd.DataFrame, ladder: list[str], n_bins: int) -> pd.DataFrame:
-    """Mean predicted P(correct) vs actual accuracy, in equal-count bins.  REVIEW: S4-5"""
+    """Mean predicted P(correct) vs actual accuracy, in equal-count bins.  DECISION: S4-5"""
     rows = []
     for rung in ladder:
         for kind, prefix in [("text", "p_"), ("metadata", "p_meta_"), ("cascade", "pc_")]:
@@ -638,7 +638,7 @@ def save(df: pd.DataFrame, name: str, results_dir: Path, digits: int = 4) -> Non
 # Tables the README shows in full. Each sits between a pair of marker comments,
 #   <!-- BEGIN results/<name>.md -->  ...  <!-- END results/<name>.md -->
 # and is rewritten from results/<name>.md on every run, so the README can't go stale.
-README_TABLES = ["versus_random_at_budgets_wide", "headline_readme"]  # REVIEW: S5-3
+README_TABLES = ["versus_random_at_budgets_wide", "headline_readme"]  # DECISION: S5-3
 
 
 def update_readme_tables(readme_path: Path, results_dir: Path) -> None:
@@ -664,7 +664,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def open_cache_read_only(db_path: Path) -> sqlite3.Connection:  # REVIEW: S5-4
+def open_cache_read_only(db_path: Path) -> sqlite3.Connection:  # DECISION: S5-4
     """Open the SQLite cache read-only; a missing file is an error, not a new empty database."""
     if not db_path.exists():
         raise FileNotFoundError(f"{db_path} not found. Download the cache (see README, Reproduce).")

@@ -1,4 +1,4 @@
-"""Guard against the router seeing difficulty/source metadata.  REVIEW: S1-11
+"""Guard against the router seeing difficulty/source metadata.  DECISION: S1-11
 
 MATH's level/subject and AIME's year/contest/problem number tell you how hard a problem
 is or where it came from. A real router facing a new problem wouldn't know any of that,
@@ -45,7 +45,7 @@ FIGURE_PLACEHOLDER = "[figure]"
 
 
 def text_for_embedding(problem: str) -> str:
-    """Problem text with Asymptote drawing code swapped for a short placeholder.  REVIEW: S3-2
+    """Problem text with Asymptote drawing code swapped for a short placeholder.  DECISION: S3-2
 
     The drawing code (up to ~2,000 characters of coordinates and draw() calls) would
     dominate the embedding of a ~300-character problem and could push the wording past the
@@ -58,7 +58,7 @@ def text_for_embedding(problem: str) -> str:
 
 
 def cheap_features(problem: str) -> dict:
-    """A few hand-made features that cost nothing to compute.  REVIEW: S3-3"""
+    """A few hand-made features that cost nothing to compute.  DECISION: S3-3"""
     text = text_for_embedding(problem)
     return {
         # Longer problems tend to be harder; log because 300 vs 600 chars matters more than 2,300 vs 2,600.
@@ -77,7 +77,7 @@ def cheap_feature_table(problems: pd.DataFrame) -> pd.DataFrame:
 
 # ---------------------------------------------------------------------------
 # Cascade router inputs: features of a model's RESPONSE, not of the problem.
-# I fixed these on 2026-12-16, before any cascade result was seen.  REVIEW: S3-10
+# I fixed these on 2026-12-16, before any cascade result was seen.  DECISION: S3-10
 # A real cascade has these after paying for the call, so they're allowed router inputs.
 # ---------------------------------------------------------------------------
 

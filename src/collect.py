@@ -36,8 +36,8 @@ class BudgetExceeded(Exception):
 CREATE_RESPONSES_TABLE = """
 CREATE TABLE IF NOT EXISTS responses (
     openrouter_id    TEXT NOT NULL,
-    reasoning_effort TEXT NOT NULL,  -- 'default' if no reasoning setting was sent  (REVIEW: S2-5)
-    max_tokens       INTEGER NOT NULL, -- the output limit actually sent             (REVIEW: S2-10)
+    reasoning_effort TEXT NOT NULL,  -- 'default' if no reasoning setting was sent  (DECISION: S2-5)
+    max_tokens       INTEGER NOT NULL, -- the output limit actually sent             (DECISION: S2-10)
     problem_id       TEXT NOT NULL,
     prompt_version   TEXT NOT NULL,
     provider         TEXT,      -- which host actually served the call
@@ -118,7 +118,7 @@ def get_cached(conn, model: dict, prompt: dict, problem_id: str, prompt_version:
 def max_tokens_for(model: dict, prompt: dict) -> int:
     """The prompt version's max_tokens, unless the model's host allows less.
 
-    REVIEW: S2-10 - e.g. DeepInfra caps llama-3.1-8b at 16,384 output tokens, so a
+    DECISION: S2-10 - e.g. DeepInfra caps llama-3.1-8b at 16,384 output tokens, so a
     32k request is rejected outright. Such models get `max_tokens_cap` in config.
     """
     return min(prompt["max_tokens"], model.get("max_tokens_cap", prompt["max_tokens"]))
@@ -133,15 +133,15 @@ def build_request(model: dict, problem_text: str, prompt: dict, cfg: dict) -> di
             {"role": "user", "content": prompt["template"].replace("{problem}", problem_text)}
         ],
         "max_tokens": max_tokens_for(model, prompt),
-        # REVIEW: S1-7 - always use the same host for a model, never silently switch.
+        # DECISION: S1-7 - always use the same host for a model, never silently switch.
         "provider": {"order": [model["provider"]], "allow_fallbacks": False},
         # Ask OpenRouter to include the billed cost in the response.
         "usage": {"include": True},
     }
-    # REVIEW: S2-2 - many newer models reject temperature, so only send it where supported.
+    # DECISION: S2-2 - many newer models reject temperature, so only send it where supported.
     if model.get("temperature_supported", False):
         body["temperature"] = col["temperature"]
-    # REVIEW: S2-5 - effort variants (e.g. "low", "none") are separate entries in the model
+    # DECISION: S2-5 - effort variants (e.g. "low", "none") are separate entries in the model
     # registry. Default entries send no reasoning setting at all.
     if "reasoning_effort" in model:
         body["reasoning"] = {"effort": model["reasoning_effort"]}

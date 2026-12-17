@@ -9,14 +9,14 @@ Output: an `aime_problems` table in the SQLite file, one row per problem:
     era             pre-2000 / 2000-2019 / 2020+
     number_band     1-5 / 6-10 / 11-15
     problem, reference_answer (integer 0-999, stored as text), source_repo
-    split           "screen" (the 40 used to choose models) or "eval" (the rest)  REVIEW: S2-8
+    split           "screen" (the 40 used to choose models) or "eval" (the rest)  DECISION: S2-8
     screen_order    position in the screen list (screen problems only)
 
 Also writes `aime_figure_drops`: every problem the figure rule removed, with the
-phrase that triggered it, so the drops can be checked by eye (REVIEW: S1-12).
+phrase that triggered it, so the drops can be checked by eye (DECISION: S1-12).
 
 year, contest, problem_number, era, number_band and source_repo are NEVER router
-features (see never_router_features in config.yaml, REVIEW: S1-11).
+features (see never_router_features in config.yaml, DECISION: S1-11).
 """
 
 import re
@@ -68,7 +68,7 @@ def from_ids(df: pd.DataFrame, id_col: str, problem_col: str, answer_col: str, r
 def from_matharena(df: pd.DataFrame, year: int, repo: str) -> pd.DataFrame:
     """MathArena numbers problems 1-30: 1-15 are AIME I, 16-30 are AIME II.
 
-    REVIEW: S1-12 - verified for 2025 by matching all 30 problems against the
+    DECISION: S1-12 - verified for 2025 by matching all 30 problems against the
     opencompass copy (which is split into I and II files); assumed for 2026.
     """
     out = pd.DataFrame({
@@ -106,7 +106,7 @@ def load_aime(cfg: dict) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 def clean(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    # 1. Drop problems with no single answer (configured list).  REVIEW: S1-12
+    # 1. Drop problems with no single answer (configured list).  DECISION: S1-12
     n = len(df)
     df = df[~df["problem_id"].isin(cfg["aime_dataset"]["drop_ids"])]
     print(f"Dropped {n - len(df)} problem(s) with no single answer: {cfg['aime_dataset']['drop_ids']}")
@@ -118,7 +118,7 @@ def clean(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     df["reference_answer"] = df["reference_answer"].astype(str)
 
     # 3. Drop problems that mention a figure but don't include it as [asy] code,
-    #    unless they were checked by eye and listed in figure_rule_keep_ids.  REVIEW: S1-12
+    #    unless they were checked by eye and listed in figure_rule_keep_ids.  DECISION: S1-12
     mentions_figure = df["problem"].str.contains(FIGURE_RE)
     has_asy = df["problem"].str.contains(r"\[asy\]", regex=True)
     kept_by_hand = df["problem_id"].isin(cfg["aime_dataset"]["figure_rule_keep_ids"])
@@ -158,7 +158,7 @@ def add_strata(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 def draw_screen(df: pd.DataFrame, n: int, seed: int) -> list[str]:
     """Pick the n screen problems, spread evenly over era x problem-number band (9 cells).
 
-    REVIEW: S2-8. Equal counts per cell, so old (likely memorized) problems can't dominate,
+    DECISION: S2-8. Equal counts per cell, so old (likely memorized) problems can't dominate,
     and easy (1-5) and hard (11-15) problems are equally represented.
     Returns problem ids in screen order.
     """
@@ -191,7 +191,7 @@ def main():
 
     # Mark the screen problems; everything else is the final evaluation set.
     # The screen set is frozen in config (drawn once with draw_screen on 2026-12-16), so
-    # restoring/dropping other problems later can't change it.  REVIEW: S2-8
+    # restoring/dropping other problems later can't change it.  DECISION: S2-8
     screen_ids = cfg["aime_dataset"]["screen_ids"]
     assert len(screen_ids) == cfg["aime_dataset"]["n_screen"]
     missing = set(screen_ids) - set(df["problem_id"])

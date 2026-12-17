@@ -35,7 +35,7 @@ def cached_embeddings(conn: sqlite3.Connection, emb_cfg: dict) -> pd.DataFrame |
 def embed_problems(problems: pd.DataFrame, emb_cfg: dict) -> pd.DataFrame:
     """Embed the cleaned problem text. Returns one row per problem with e000.. columns."""
     model = SentenceTransformer(emb_cfg["model"], revision=emb_cfg["revision"], device="cpu")
-    texts = [text_for_embedding(p) for p in problems["problem"]]  # REVIEW: S3-2 (figure code removed)
+    texts = [text_for_embedding(p) for p in problems["problem"]]  # DECISION: S3-2 (figure code removed)
 
     # Report truncation: anything past the model's token window is silently cut off.
     limit = model.max_seq_length

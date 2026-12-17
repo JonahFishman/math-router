@@ -2,7 +2,7 @@
 
 Run:  python -m src.train          (no API calls; needs src.grade and src.embed to have run)
 
-The main leakage risk in this project lives here, so the rules are strict:  REVIEW: S3-5
+The main leakage risk in this project lives here, so the rules are strict:  DECISION: S3-5
   - 5 outer folds split by problem. Every problem's prediction comes from a classifier
     that never saw that problem ("out-of-fold" predictions).
   - Everything that learns from data (feature scaling, and the choice of regularization
@@ -59,7 +59,7 @@ def load_problem_table(conn: sqlite3.Connection, cfg: dict) -> pd.DataFrame:
 
 
 def assign_outer_folds(table: pd.DataFrame, cfg: dict) -> pd.Series:
-    """Give every problem a fold number 0-4, the same for all rungs.  REVIEW: S3-7
+    """Give every problem a fold number 0-4, the same for all rungs.  DECISION: S3-7
 
     Stratified on how many ladder rungs got the problem wrong (0, 1, or 2+), so each fold
     gets its share of the rare failures (Luna ~49, DeepSeek ~27). Without this, one fold
@@ -96,7 +96,7 @@ def router_features(conn: sqlite3.Connection, table: pd.DataFrame, cfg: dict) ->
 
 
 def metadata_features(table: pd.DataFrame) -> pd.DataFrame:
-    """The "cheating" difficulty-only baseline: problem number + era, nothing from the text.  REVIEW: S3-6
+    """The "cheating" difficulty-only baseline: problem number + era, nothing from the text.  DECISION: S3-6
 
     Deliberately NOT passed through check_router_features: this is the reference that
     tests whether the embedding learns more than "late problems are hard".
@@ -116,7 +116,7 @@ def make_classifier(cfg: dict) -> GridSearchCV:
 
     The Pipeline matters: inside GridSearchCV the scaler is re-fit on each inner training
     split, so not even the scaling sees the inner validation problems.
-    No class_weight: we want honest probabilities for the routing threshold.  REVIEW: S3-4
+    No class_weight: we want honest probabilities for the routing threshold.  DECISION: S3-4
     """
     tr = cfg["training"]
     pipeline = Pipeline([
@@ -155,12 +155,12 @@ def out_of_fold_predictions(X: pd.DataFrame, y: pd.Series, folds: pd.Series, cfg
 # ---------------------------------------------------------------------------
 
 def bootstrap_aucs(y: np.ndarray, p: np.ndarray, cfg: dict) -> np.ndarray:
-    """AUC on each of n_bootstrap resamples of the problems (drawn with replacement).  REVIEW: S3-8
+    """AUC on each of n_bootstrap resamples of the problems (drawn with replacement).  DECISION: S3-8
 
     The random generator restarts from the config seed on every call, so every
     classifier is scored on the SAME resamples. Subtracting two of these arrays gives a
     "paired" difference: both classifiers judged on the same problems each time.
-    This covers which problems we happened to test on, not retraining; see REVIEW S3-8.
+    This covers which problems we happened to test on, not retraining; see DECISIONS S3-8.
     """
     rng = np.random.default_rng(cfg["seed"])
     n = len(y)
@@ -204,7 +204,7 @@ def report_row(model_name, feature_set, y, p, p_base, C, meta_samples, cfg) -> d
 
 
 # ---------------------------------------------------------------------------
-# 5. Cascade router (added after Stage 3; features pre-specified)  REVIEW: S3-10
+# 5. Cascade router (added after Stage 3; features pre-specified)  DECISION: S3-10
 # ---------------------------------------------------------------------------
 
 def load_grades(conn: sqlite3.Connection, model_name: str, table: pd.DataFrame) -> pd.DataFrame:
@@ -289,7 +289,7 @@ def main() -> None:
 
     report = pd.DataFrame(report_rows)
     with pd.option_context("display.width", 250, "display.float_format", "{:.3f}".format):
-        print("\n=== Out-of-fold classifier quality (AUC: 0.5 = no better than chance) ===")  # REVIEW: S3-9
+        print("\n=== Out-of-fold classifier quality (AUC: 0.5 = no better than chance) ===")  # DECISION: S3-9
         print("minus_meta_lo/hi: 95% CI of (this AUC - metadata AUC) on the same resamples")
         print(report.to_string(index=False))
 

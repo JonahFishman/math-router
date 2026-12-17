@@ -84,7 +84,7 @@ def find_boxed_answers(solution: str) -> list[str]:
 def add_reference_answers(df: pd.DataFrame) -> pd.DataFrame:
     """Attach the reference answer and drop problems whose answer is ambiguous.
 
-    REVIEW: S1-3. MATH has no separate answer field; the answer is the \\boxed{} inside the
+    DECISION: S1-3. MATH has no separate answer field; the answer is the \\boxed{} inside the
     worked solution. A solution with 2+ boxes (multi-part answers, or a boxed intermediate step)
     has no single answer to grade against, so we drop those problems.
     """

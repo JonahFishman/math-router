@@ -35,7 +35,7 @@ def math_screen_problems(cfg: dict, n: int) -> list[dict]:
 
 
 def aime_screen_problems(cfg: dict, n: int) -> list[dict]:
-    """The AIME screen problems (drawn in data_aime.py), in screen order.  REVIEW: S2-8"""
+    """The AIME screen problems (drawn in data_aime.py), in screen order.  DECISION: S2-8"""
     df = read_table(cfg, "aime_problems")
     screen = df[df["split"] == "screen"].sort_values("screen_order")
     assert len(screen) == n, f"expected {n} screen problems, found {len(screen)}"
@@ -126,7 +126,7 @@ def report(cfg: dict, screen_name: str) -> None:
             f"acc_first{smallest_n}": shared["correct"].mean(),
             "cutoff_rate": (mine["grade_status"] == "truncated").mean(),
             "no_answer": (mine["grade_status"] == "no_answer").sum(),
-            "fallback_used": (mine["extraction"] == "final_answer").sum(),  # REVIEW: S2-6
+            "fallback_used": (mine["extraction"] == "final_answer").sum(),  # DECISION: S2-6
             "parse_failed": (mine["grade_status"] == "parse_failed").sum(),
             "mean_out_tok": mine["output_tokens"].mean(),
             "mean_reason_tok": mine["reasoning_tokens"].mean(),  # 0 = no reasoning happened
